@@ -1,0 +1,196 @@
+Sure! I can guide you step by step on **how to create a Library database using MySQL**, define a `Book` table, and then use **Java RMI (Remote Method Invocation) with JDBC** to retrieve book information. Let's break it down clearly.
+
+---
+
+## **Step 1: Create MySQL Database and Table**
+
+1. **Login to MySQL**:
+
+```sql
+mysql -u root -p
+```
+
+2. **Create a Database**:
+
+```sql
+CREATE DATABASE LibraryDB;
+USE LibraryDB;
+```
+
+3. **Create the Book Table**:
+
+```sql
+CREATE TABLE Book (
+    Book_id INT PRIMARY KEY,
+    Book_name VARCHAR(100),
+    Book_author VARCHAR(100)
+);
+```
+
+4. **Insert Sample Data**:
+
+```sql
+INSERT INTO Book (Book_id, Book_name, Book_author) VALUES
+(1, 'The Alchemist', 'Paulo Coelho'),
+(2, '1984', 'George Orwell'),
+(3, 'To Kill a Mockingbird', 'Harper Lee');
+```
+
+---
+
+## **Step 2: Create Java RMI Application**
+
+RMI allows a Java program to invoke methods of a remote object hosted on another JVM. We'll integrate **JDBC** to fetch data from MySQL.
+
+---
+
+### **2.1: RMI Interface**
+
+```java
+import java.rmi.Remote;
+import java.rmi.RemoteException;
+import java.util.List;
+
+public interface BookService extends Remote {
+    List<String> getAllBooks() throws RemoteException;
+}
+```
+
+---
+
+### **2.2: RMI Implementation**
+
+```java
+import java.rmi.server.UnicastRemoteObject;
+import java.rmi.RemoteException;
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+
+public class BookServiceImpl extends UnicastRemoteObject implements BookService {
+
+    protected BookServiceImpl() throws RemoteException {
+        super();
+    }
+
+    @Override
+    public List<String> getAllBooks() throws RemoteException {
+        List<String> books = new ArrayList<>();
+        try {
+            // Load MySQL JDBC Driver
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            
+            // Connect to database
+            Connection con = DriverManager.getConnection(
+                    "jdbc:mysql://localhost:3306/LibraryDB", "root", "your_password");
+            
+            Statement stmt = con.createStatement();
+            ResultSet rs = stmt.executeQuery("SELECT * FROM Book");
+            
+            while(rs.next()) {
+                int id = rs.getInt("Book_id");
+                String name = rs.getString("Book_name");
+                String author = rs.getString("Book_author");
+                books.add(id + " - " + name + " by " + author);
+            }
+            
+            con.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return books;
+    }
+}
+```
+
+---
+
+### **2.3: RMI Server**
+
+```java
+import java.rmi.Naming;
+import java.rmi.registry.LocateRegistry;
+
+public class RMIServer {
+    public static void main(String[] args) {
+        try {
+            LocateRegistry.createRegistry(1099); // Start RMI registry
+            BookService bookService = new BookServiceImpl();
+            Naming.rebind("rmi://localhost:1099/BookService", bookService);
+            System.out.println("RMI Server is running...");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+```
+
+---
+
+### **2.4: RMI Client**
+
+```java
+import java.rmi.Naming;
+import java.util.List;
+
+public class RMIClient {
+    public static void main(String[] args) {
+        try {
+            BookService bookService = (BookService) Naming.lookup("rmi://localhost:1099/BookService");
+            List<String> books = bookService.getAllBooks();
+            
+            System.out.println("Books in Library:");
+            for(String book : books) {
+                System.out.println(book);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+```
+
+---
+
+## **Step 3: Run the Application**
+
+1. **Compile all Java files**:
+
+```bash
+javac *.java
+```
+
+2. **Start RMI Registry** (in terminal):
+
+```bash
+rmiregistry
+```
+
+3. **Run RMI Server**:
+
+```bash
+java RMIServer
+```
+
+4. **Run RMI Client**:
+
+```bash
+java RMIClient
+```
+
+✅ The client should display all books from the `LibraryDB` database.
+
+---
+
+This setup demonstrates:
+
+* **JDBC**: Connecting to MySQL to fetch data.
+* **RMI**: Exposing a remote object so clients can call methods remotely.
+* **Integration**: Combining RMI and JDBC to retrieve live data from the database.
+
+---
+
+If you want, I can also provide a **version where the `Book` objects are returned as actual objects instead of strings**, which is more OOP-friendly and scalable for real applications.
+
+Do you want me to do that?
+

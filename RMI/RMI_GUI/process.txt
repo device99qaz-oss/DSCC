@@ -1,0 +1,21 @@
+From project root (RMI_GUI/):
+
+# Compile shared interfaces first
+javac -d . shared/*.java
+
+# Compile server
+javac -d . -cp . server/*.java
+
+# Compile client
+javac -d . -cp . client/*.java
+
+New Terminal
+From project root:
+
+java -cp . server.RMIServer
+
+New Terminal
+From project root:
+
+java -cp . client.AdditionClient
+
